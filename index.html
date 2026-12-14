@@ -50,7 +50,7 @@ footer{margin-top:22px;color:var(--soft);font-size:14px}
 <div class="field"><span>$</span><input id="meal" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="note"></div>
 <div class="row"><p class="hint" id="note">Each total rounds up to the next whole dollar.</p><button id="clear" type="button">Clear</button></div>
 <section id="tips" aria-live="polite"></section>
-<footer>Tap a tip to highlight it. Your last total is remembered on this phone. Works offline once opened.</footer>
+<footer>Tap a tip to highlight it. The total clears when you leave the app. Works offline once opened.</footer>
 </main>
 <script>
 {
@@ -63,7 +63,6 @@ const toCents=s=>{s=String(s).replace(/[^0-9.]/g,'');if(!s||s==='.')return null;
 const calc=(c,p)=>{const tot=Math.ceil(c*(100+p)/10000)*100;const tip=tot-c;return{tot,tip,eff:tip/c*100}};
 function render(){
   const c=toCents(meal.value);
-  try{localStorage.setItem('tipcalc.meal',meal.value)}catch(e){}
   if(c==null){out.innerHTML='<div class="empty">Type the meal total above to see your tips.</div>';return}
   out.innerHTML=PCTS.map(p=>{const r=calc(c,p);return `<div class="tip${pick===p?' pick':''}" data-p="${p}" role="button" tabindex="0"><div class="pct">${p}%</div><div class="tot"><small>Total</small>${money(r.tot)}</div><div class="det">Tip <b>${money(r.tip)}</b> · really ${r.eff.toFixed(1)}%</div></div>`}).join('');
 }
@@ -72,8 +71,12 @@ clr.addEventListener('click',()=>{meal.value='';pick=null;render();meal.focus()}
 const choose=e=>{const t=e.target.closest('.tip');if(!t)return;const p=+t.dataset.p;pick=pick===p?null:p;render()};
 out.addEventListener('click',choose);
 out.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e)}});
-let saved=null;try{saved=localStorage.getItem('tipcalc.meal')}catch(e){}
-meal.value=saved??'43.20';
+try{localStorage.removeItem('tipcalc.meal')}catch(e){}
+const reset=()=>{meal.value='';pick=null;render()};
+meal.value='';
+addEventListener('pagehide',reset);
+addEventListener('pageshow',reset);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
