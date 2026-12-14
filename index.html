@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tip calculator</title>
+<meta name="claude:search" content="A phone-friendly tip calculator. Type the meal total and it shows 15%, 20% and 25% tips, each nudged so the final bill lands on the next whole dollar. Big numbers on a warm stone background with a brick-red accent, like a restaurant check.">
+<meta name="theme-color" content="#c8371e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tip">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#f2efea);--soft:light-dark(#5b5650,#a9a39b);--panel:light-dark(#fff,#24211e);--line:light-dark(#d4cfc8,#3a3632);--brick:light-dark(#c8371e,#ef6a4f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:clamp(32px,8vw,44px);line-height:1.05;margin:8px 0 18px;font-weight:700}
+label{display:block;font-weight:600;color:var(--soft);margin-bottom:6px}
+.field{display:flex;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:0 16px}
+.field:focus-within{border-color:var(--brick)}
+.field span{font-size:36px;font-weight:700;color:var(--soft)}
+input{flex:1;width:100%;border:0;background:transparent;color:var(--ink);font:700 44px/1 system-ui,sans-serif;padding:14px 8px;outline:none}
+input::placeholder{color:var(--line)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 22px;min-height:44px}
+.hint{color:var(--soft);font-size:15px;margin:0}
+button{font:600 16px system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+#tips{display:grid;gap:12px}
+.tip{background:var(--panel);border-radius:18px;padding:16px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;border:2px solid transparent}
+.tip.pick{border-color:var(--brick)}
+.pct{grid-row:span 2;font-size:30px;font-weight:700;color:var(--brick);width:3.2ch}
+.tot{font-size:clamp(30px,9vw,40px);font-weight:700;line-height:1.1;text-align:end}
+.tot small{font-size:15px;font-weight:600;color:var(--soft);margin-inline-end:6px}
+.det{text-align:end;color:var(--soft);font-size:15px}
+.det b{color:var(--ink);font-weight:600}
+.empty{background:var(--panel);border-radius:18px;padding:28px 18px;color:var(--soft);text-align:center}
+footer{margin-top:22px;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Tip calculator</h1>
+<label for="meal">Meal total</label>
+<div class="field"><span>$</span><input id="meal" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="note"></div>
+<div class="row"><p class="hint" id="note">Each total rounds up to the next whole dollar.</p><button id="clear" type="button">Clear</button></div>
+<section id="tips" aria-live="polite"></section>
+<footer>Tap a tip to highlight it. Your last total is remembered on this phone. Works offline once opened.</footer>
+</main>
+<script>
+{
+const PCTS=[15,20,25];
+const meal=document.getElementById('meal'),out=document.getElementById('tips'),clr=document.getElementById('clear');
+let pick=null;
+const money=c=>'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const toCents=s=>{s=String(s).replace(/[^0-9.]/g,'');if(!s||s==='.')return null;const n=Number(s);return isFinite(n)&&n>0?Math.round(n*100):null};
+// whole dollars: smallest whole-dollar total >= meal + pct% (integer math, no float drift)
+const calc=(c,p)=>{const tot=Math.ceil(c*(100+p)/10000)*100;const tip=tot-c;return{tot,tip,eff:tip/c*100}};
+function render(){
+  const c=toCents(meal.value);
+  try{localStorage.setItem('tipcalc.meal',meal.value)}catch(e){}
+  if(c==null){out.innerHTML='<div class="empty">Type the meal total above to see your tips.</div>';return}
+  out.innerHTML=PCTS.map(p=>{const r=calc(c,p);return `<div class="tip${pick===p?' pick':''}" data-p="${p}" role="button" tabindex="0"><div class="pct">${p}%</div><div class="tot"><small>Total</small>${money(r.tot)}</div><div class="det">Tip <b>${money(r.tip)}</b> · really ${r.eff.toFixed(1)}%</div></div>`}).join('');
+}
+meal.addEventListener('input',render);
+clr.addEventListener('click',()=>{meal.value='';pick=null;render();meal.focus()});
+const choose=e=>{const t=e.target.closest('.tip');if(!t)return;const p=+t.dataset.p;pick=pick===p?null:p;render()};
+out.addEventListener('click',choose);
+out.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e)}});
+let saved=null;try{saved=localStorage.getItem('tipcalc.meal')}catch(e){}
+meal.value=saved??'43.20';
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
