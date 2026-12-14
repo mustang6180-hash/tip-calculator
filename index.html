@@ -64,7 +64,7 @@ const calc=(c,p)=>{const tot=Math.ceil(c*(100+p)/10000)*100;const tip=tot-c;retu
 function render(){
   const c=toCents(meal.value);
   if(c==null){out.innerHTML='<div class="empty">Type the meal total above to see your tips.</div>';return}
-  out.innerHTML=PCTS.map(p=>{const r=calc(c,p);return `<div class="tip${pick===p?' pick':''}" data-p="${p}" role="button" tabindex="0"><div class="pct">${p}%</div><div class="tot"><small>Total</small>${money(r.tot)}</div><div class="det">Tip <b>${money(r.tip)}</b> · really ${r.eff.toFixed(1)}%</div></div>`}).join('');
+  out.innerHTML=PCTS.map(p=>{const r=calc(c,p);return `<div class="tip${pick===p?' pick':''}" data-p="${p}" role="button" tabindex="0"><div class="pct">${p}%</div><div class="tot"><small>Tip</small>${money(r.tip)}</div><div class="det">Total <b>${money(r.tot)}</b> · really ${r.eff.toFixed(1)}%</div></div>`}).join('');
 }
 meal.addEventListener('input',render);
 clr.addEventListener('click',()=>{meal.value='';pick=null;render();meal.focus()});
